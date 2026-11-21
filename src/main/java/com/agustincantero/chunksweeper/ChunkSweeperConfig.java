@@ -15,7 +15,7 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class ChunkSweeperConfig {
 	public static final int MAX_EXIT_SUMMARY_SECONDS = 10;
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	private static ChunkSweeperConfig instance = new ChunkSweeperConfig();
+	private static volatile ChunkSweeperConfig instance = new ChunkSweeperConfig();
 
 	/**
 	 * Remove unused chunks from a singleplayer world after it is saved and closed.
