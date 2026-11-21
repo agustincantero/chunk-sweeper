@@ -13,8 +13,11 @@ import net.minecraft.network.chat.Component;
  * Settings screen built from the same widgets as the vanilla options screens. Opened from Mod Menu.
  */
 public final class ChunkSweeperConfigScreen extends OptionsSubScreen {
+	private final String initialSnapshot;
+
 	public ChunkSweeperConfigScreen(Screen parent) {
 		super(parent, Minecraft.getInstance().options, Component.translatable("chunksweeper.config.title"));
+		this.initialSnapshot = ChunkSweeperConfig.snapshot();
 	}
 
 	@Override
@@ -48,6 +51,9 @@ public final class ChunkSweeperConfigScreen extends OptionsSubScreen {
 
 	@Override
 	public void removed() {
-		ChunkSweeperConfig.save();
+		// Saving only after a change keeps an unreadable config file from being replaced just by opening the screen.
+		if (!ChunkSweeperConfig.snapshot().equals(this.initialSnapshot)) {
+			ChunkSweeperConfig.save();
+		}
 	}
 }

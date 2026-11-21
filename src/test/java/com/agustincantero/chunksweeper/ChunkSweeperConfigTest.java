@@ -61,4 +61,29 @@ class ChunkSweeperConfigTest {
 		assertEquals(0L, config.inhabitedTimeThreshold);
 		assertEquals(broken, Files.readString(file));
 	}
+
+	@Test
+	void savingAfterABrokenLoadKeepsACopyOfTheBrokenFile() throws IOException {
+		Path file = this.temp.resolve("chunksweeper.json");
+		String broken = "{\"pruneOnWorldExit\": false, broken";
+		Files.writeString(file, broken);
+
+		ChunkSweeperConfig.load(file);
+		ChunkSweeperConfig.save(file);
+
+		assertEquals(broken, Files.readString(this.temp.resolve("chunksweeper.json.broken")));
+		assertTrue(Files.readString(file).contains("pruneOnWorldExit"));
+		ChunkSweeperConfig.load(file);
+		assertTrue(ChunkSweeperConfig.get().pruneOnWorldExit);
+	}
+
+	@Test
+	void snapshotChangesWhenASettingChanges() {
+		ChunkSweeperConfig.load(this.temp.resolve("chunksweeper.json"));
+		String before = ChunkSweeperConfig.snapshot();
+
+		ChunkSweeperConfig.get().overwriteBackups = true;
+
+		assertFalse(before.equals(ChunkSweeperConfig.snapshot()));
+	}
 }

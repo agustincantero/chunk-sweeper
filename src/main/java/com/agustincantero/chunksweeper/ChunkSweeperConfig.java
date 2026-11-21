@@ -7,6 +7,7 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
@@ -16,6 +17,7 @@ public final class ChunkSweeperConfig {
 	public static final int MAX_EXIT_SUMMARY_SECONDS = 10;
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static volatile ChunkSweeperConfig instance = new ChunkSweeperConfig();
+	private static volatile boolean loadFailed;
 
 	/**
 	 * Remove unused chunks from a singleplayer world after it is saved and closed.
@@ -47,6 +49,7 @@ public final class ChunkSweeperConfig {
 
 	static void load(Path file) {
 		instance = new ChunkSweeperConfig();
+		loadFailed = false;
 		if (Files.isRegularFile(file)) {
 			try (Reader reader = Files.newBufferedReader(file)) {
 				ChunkSweeperConfig loaded = GSON.fromJson(reader, ChunkSweeperConfig.class);
@@ -55,10 +58,15 @@ public final class ChunkSweeperConfig {
 				}
 			} catch (Exception e) {
 				ChunkSweeper.LOGGER.error("Could not read {}, using defaults", file, e);
+				loadFailed = true;
 				return;
 			}
 		}
 		save(file);
+	}
+
+	public static String snapshot() {
+		return GSON.toJson(instance);
 	}
 
 	public static void save() {
@@ -71,9 +79,15 @@ public final class ChunkSweeperConfig {
 			if (parent != null) {
 				Files.createDirectories(parent);
 			}
+			if (loadFailed && Files.isRegularFile(file)) {
+				Path broken = file.resolveSibling(file.getFileName() + ".broken");
+				Files.copy(file, broken, StandardCopyOption.REPLACE_EXISTING);
+				ChunkSweeper.LOGGER.warn("Kept a copy of the unreadable config at {}", broken);
+			}
 			try (Writer writer = Files.newBufferedWriter(file)) {
 				GSON.toJson(instance, writer);
 			}
+			loadFailed = false;
 		} catch (IOException e) {
 			ChunkSweeper.LOGGER.error("Could not write {}", file, e);
 		}
