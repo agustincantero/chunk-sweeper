@@ -23,8 +23,8 @@ public final class SavingScreen extends GenericMessageScreen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		int centerX = this.width / 2;
 		int y = this.height / 2 + 32;
 

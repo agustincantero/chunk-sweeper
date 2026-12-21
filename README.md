@@ -20,7 +20,7 @@ Releases are available on the [GitHub releases page](https://github.com/agustinc
 
 Chunk Sweeper requires the following.
 
-- Minecraft 26.2 or 26.3
+- Minecraft 26.4 or 26.4.1 (for 26.2 or 26.3, use Chunk Sweeper 0.1.1)
 - [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer
 - [Fabric API](https://modrinth.com/mod/fabric-api)
 
@@ -73,13 +73,13 @@ Chunk Sweeper uses the [Gradle build tool](https://gradle.org/) through the incl
 
 ### Other Minecraft versions
 
-The jar is built against 26.3 and declares `>=26.2 <26.4` (`minecraft_dependency` in `gradle.properties`). To check another version, override the versions on the command line, as in this example.
+The jar is built against 26.4.1 and declares `>=26.4 <26.5` (`minecraft_dependency` in `gradle.properties`). To check another version, override the versions on the command line.
 
 ```bash
-./gradlew build runClientGameTest -Pminecraft_version=26.2 -Pfabric_api_version=0.161.0+26.2 -Pmodmenu_version=20.0.3 -Pminecraft_dependency=26.2
+./gradlew build runClientGameTest -Pminecraft_version=<version> -Pfabric_api_version=<version> -Pmodmenu_version=<version> -Pminecraft_dependency=<version>
 ```
 
-26.1 is not supported, since the screen rendering and toast APIs the mod uses changed in 26.2.
+26.3 and older are not supported, since the screen rendering API the mod uses changed in 26.4.
 
 ## License
 
