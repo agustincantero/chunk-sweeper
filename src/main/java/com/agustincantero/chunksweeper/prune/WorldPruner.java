@@ -4,10 +4,14 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
+import java.nio.channels.FileChannel;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HashMap;
@@ -115,7 +119,10 @@ public final class WorldPruner {
 			progress.step();
 		}
 
-		try (ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(zipFile)))) {
+		try (
+			FileChannel channel = FileChannel.open(zipFile, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+			ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(Channels.newOutputStream(channel)))
+		) {
 			for (Path file : files) {
 				String name = file.getFileName().toString();
 				if (name.equals(SESSION_LOCK) || name.endsWith(TEMP_SUFFIX)) {
@@ -152,6 +159,9 @@ public final class WorldPruner {
 				zip.closeEntry();
 				progress.step();
 			}
+			zip.finish();
+			zip.flush();
+			channel.force(true);
 		}
 		return totals.result();
 	}
@@ -205,14 +215,25 @@ public final class WorldPruner {
 	private static void replace(Path target, byte[] bytes) throws IOException {
 		Path temp = target.resolveSibling(target.getFileName() + TEMP_SUFFIX);
 		try {
-			Files.write(temp, bytes);
+			// The data is forced to disk before the move so a power loss cannot leave an empty file in place of the original.
+			try (FileChannel channel = FileChannel.open(temp, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+				ByteBuffer buffer = ByteBuffer.wrap(bytes);
+				while (buffer.hasRemaining()) {
+					channel.write(buffer);
+				}
+				channel.force(true);
+			}
 			try {
 				Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 			} catch (AtomicMoveNotSupportedException e) {
 				Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
 			}
 		} catch (IOException | RuntimeException e) {
-			Files.deleteIfExists(temp);
+			try {
+				Files.deleteIfExists(temp);
+			} catch (IOException cleanup) {
+				e.addSuppressed(cleanup);
+			}
 			throw e;
 		}
 	}
